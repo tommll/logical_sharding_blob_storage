@@ -1,0 +1,1 @@
+# Blob client adapters package
