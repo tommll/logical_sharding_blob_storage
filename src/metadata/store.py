@@ -49,6 +49,25 @@ class MetadataStore(ABC):
         pass
 
     @abstractmethod
+    async def list_buckets(self) -> List[dict]:
+        """List all buckets that currently hold at least one blob.
+
+        Returns:
+            List of dicts with keys: bucket_name, object_count, total_bytes,
+            last_modified
+        """
+        pass
+
+    @abstractmethod
+    async def get_shard_distribution(self) -> List[dict]:
+        """Get blob counts and sizes grouped by storage account.
+
+        Returns:
+            List of dicts with keys: storage_account_id, object_count, total_bytes
+        """
+        pass
+
+    @abstractmethod
     async def version_exists(self, version_id: UUID) -> bool:
         """Check if a version exists in metadata."""
         pass

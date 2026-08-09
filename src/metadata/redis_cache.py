@@ -186,6 +186,14 @@ class CachedMetadataStore:
         """List blobs (not cached due to pagination complexity)."""
         return await self.base_store.list(bucket_name, prefix, max_keys, continuation_token)
 
+    async def list_buckets(self):
+        """List buckets (always served from the base store)."""
+        return await self.base_store.list_buckets()
+
+    async def get_shard_distribution(self):
+        """Get blob distribution across shards (always from the base store)."""
+        return await self.base_store.get_shard_distribution()
+
     async def version_exists(self, version_id: UUID) -> bool:
         """Check if version exists."""
         return await self.base_store.version_exists(version_id)

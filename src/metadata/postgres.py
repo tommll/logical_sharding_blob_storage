@@ -232,6 +232,58 @@ class PostgresMetadataStore(MetadataStore):
 
             return blobs, next_token
 
+    async def list_buckets(self) -> List[dict]:
+        """List all buckets that currently hold at least one blob."""
+        async with self.async_session() as session:
+            stmt = (
+                select(
+                    BlobMetadataTable.bucket_name,
+                    func.count().label("object_count"),
+                    func.coalesce(func.sum(BlobMetadataTable.size_bytes), 0).label(
+                        "total_bytes"
+                    ),
+                    func.max(BlobMetadataTable.updated_at).label("last_modified"),
+                )
+                .group_by(BlobMetadataTable.bucket_name)
+                .order_by(BlobMetadataTable.bucket_name)
+            )
+            result = await session.execute(stmt)
+
+            return [
+                {
+                    "bucket_name": row.bucket_name,
+                    "object_count": int(row.object_count),
+                    "total_bytes": int(row.total_bytes),
+                    "last_modified": row.last_modified,
+                }
+                for row in result.all()
+            ]
+
+    async def get_shard_distribution(self) -> List[dict]:
+        """Get blob counts and sizes grouped by storage account."""
+        async with self.async_session() as session:
+            stmt = (
+                select(
+                    BlobMetadataTable.storage_account_id,
+                    func.count().label("object_count"),
+                    func.coalesce(func.sum(BlobMetadataTable.size_bytes), 0).label(
+                        "total_bytes"
+                    ),
+                )
+                .group_by(BlobMetadataTable.storage_account_id)
+                .order_by(BlobMetadataTable.storage_account_id)
+            )
+            result = await session.execute(stmt)
+
+            return [
+                {
+                    "storage_account_id": row.storage_account_id,
+                    "object_count": int(row.object_count),
+                    "total_bytes": int(row.total_bytes),
+                }
+                for row in result.all()
+            ]
+
     async def version_exists(self, version_id: UUID) -> bool:
         """Check if a version exists in metadata."""
         async with self.async_session() as session:

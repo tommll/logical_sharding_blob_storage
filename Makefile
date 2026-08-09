@@ -28,7 +28,9 @@ up:
 	docker-compose up -d
 	@echo "Waiting for services to be ready..."
 	@sleep 10
-	@echo "Services started. Gateway available at http://localhost:8000"
+	@echo "Services started."
+	@echo "  Web console: http://localhost:3000"
+	@echo "  Gateway API: http://localhost:8000"
 
 down:
 	docker-compose down

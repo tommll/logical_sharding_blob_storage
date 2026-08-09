@@ -2,6 +2,7 @@
 import structlog
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, UploadFile, File, Response, Query
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from io import BytesIO
 
@@ -84,6 +85,15 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Allow the standalone UI app (served from a different origin) to call the API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.parse_cors_origins(),
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["ETag", "X-Version-Id", "Content-Length", "Last-Modified"],
+)
+
 
 @app.get("/health")
 async def health_check() -> HealthCheckResponse:
@@ -119,6 +129,125 @@ async def get_status():
     """Get detailed status of storage accounts."""
     status = await gateway.storage_manager.get_health_status()
     return {"storage_accounts": status}
+
+
+@app.get("/api/buckets")
+async def api_list_buckets():
+    """List every bucket that holds at least one object, with usage totals."""
+    try:
+        buckets = await gateway.list_buckets()
+
+        return {
+            "buckets": [
+                {
+                    "name": bucket["bucket_name"],
+                    "object_count": bucket["object_count"],
+                    "total_bytes": bucket["total_bytes"],
+                    "last_modified": bucket["last_modified"].isoformat()
+                    if bucket["last_modified"]
+                    else None,
+                }
+                for bucket in buckets
+            ]
+        }
+    except Exception as e:
+        logger.error("list_buckets_error", error=str(e))
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/overview")
+async def api_overview():
+    """Aggregate view of buckets and shards, for the UI dashboard."""
+    try:
+        buckets = await gateway.list_buckets()
+        distribution = await gateway.get_shard_distribution()
+        health = await gateway.storage_manager.get_health_status()
+
+        shards = []
+        for account_id, account_health in sorted(health.items()):
+            usage = distribution.get(account_id, {"object_count": 0, "total_bytes": 0})
+            circuit = account_health.get("circuit_breaker", {})
+            shards.append(
+                {
+                    "id": account_id,
+                    "region": account_health.get("region"),
+                    "is_electable": account_health.get("is_electable", False),
+                    "size_used_pct": account_health.get("size_used_pct", 0),
+                    "qps_used_pct": account_health.get("qps_used_pct", 0),
+                    "circuit_open": circuit.get("is_open", False),
+                    "failure_count": circuit.get("failure_count", 0),
+                    "seconds_until_close": circuit.get("seconds_until_close", 0),
+                    "object_count": usage["object_count"],
+                    "total_bytes": usage["total_bytes"],
+                }
+            )
+
+        return {
+            "totals": {
+                "buckets": len(buckets),
+                "objects": sum(b["object_count"] for b in buckets),
+                "bytes": sum(b["total_bytes"] for b in buckets),
+                "shards": len(shards),
+            },
+            "buckets": [
+                {
+                    "name": bucket["bucket_name"],
+                    "object_count": bucket["object_count"],
+                    "total_bytes": bucket["total_bytes"],
+                    "last_modified": bucket["last_modified"].isoformat()
+                    if bucket["last_modified"]
+                    else None,
+                }
+                for bucket in buckets
+            ],
+            "shards": shards,
+        }
+    except Exception as e:
+        logger.error("overview_error", error=str(e))
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# NOTE: this route must stay ahead of GET /{bucket_name}/{blob_key:path},
+# otherwise "/{bucket}/" is matched as an object fetch with an empty key.
+@app.get("/{bucket_name}/")
+async def list_objects(
+    bucket_name: str,
+    prefix: str = Query("", description="Prefix filter"),
+    max_keys: int = Query(1000, le=10000, description="Maximum keys to return"),
+    continuation_token: str = Query(None, alias="continuation-token"),
+):
+    """List objects in a bucket."""
+    try:
+        request = ListObjectsRequest(
+            bucket_name=bucket_name,
+            prefix=prefix,
+            max_keys=max_keys,
+            continuation_token=continuation_token,
+        )
+
+        response = await gateway.list_objects(request)
+
+        return {
+            "bucket": response.bucket_name,
+            "prefix": response.prefix,
+            "is_truncated": response.is_truncated,
+            "next_continuation_token": response.next_continuation_token,
+            "blobs": [
+                {
+                    "key": blob.blob_key,
+                    "size": blob.size_bytes,
+                    "etag": blob.etag,
+                    "shard": blob.storage_account_id,
+                    "content_type": blob.content_type,
+                    "last_modified": blob.updated_at.isoformat(),
+                }
+                for blob in response.blobs
+            ],
+        }
+
+    except Exception as e:
+        logger.error("list_objects_error", bucket=bucket_name, error=str(e))
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.put("/{bucket_name}/{blob_key:path}")
@@ -212,45 +341,6 @@ async def head_object(bucket_name: str, blob_key: str):
         raise HTTPException(status_code=404, detail="Blob not found")
     except Exception as e:
         logger.error("head_object_error", bucket=bucket_name, key=blob_key, error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@app.get("/{bucket_name}/")
-async def list_objects(
-    bucket_name: str,
-    prefix: str = Query("", description="Prefix filter"),
-    max_keys: int = Query(1000, le=10000, description="Maximum keys to return"),
-    continuation_token: str = Query(None, alias="continuation-token"),
-):
-    """List objects in a bucket."""
-    try:
-        request = ListObjectsRequest(
-            bucket_name=bucket_name,
-            prefix=prefix,
-            max_keys=max_keys,
-            continuation_token=continuation_token,
-        )
-
-        response = await gateway.list_objects(request)
-
-        return {
-            "bucket": response.bucket_name,
-            "prefix": response.prefix,
-            "is_truncated": response.is_truncated,
-            "next_continuation_token": response.next_continuation_token,
-            "blobs": [
-                {
-                    "key": blob.blob_key,
-                    "size": blob.size_bytes,
-                    "etag": blob.etag,
-                    "last_modified": blob.updated_at.isoformat(),
-                }
-                for blob in response.blobs
-            ],
-        }
-
-    except Exception as e:
-        logger.error("list_objects_error", bucket=bucket_name, error=str(e))
         raise HTTPException(status_code=500, detail=str(e))
 
 

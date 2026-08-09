@@ -128,6 +128,22 @@ services:
       - ./src:/app/src
       - ./tests:/app/tests
 
+  # Web Console (standalone static UI + reverse proxy to the gateway)
+  ui:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile
+    container_name: blob_ui
+    environment:
+      GATEWAY_URL: http://gateway:8000
+    ports:
+      - "3000:80"
+    depends_on:
+      - gateway
+    volumes:
+      # Edit files in ui/public and just reload the browser.
+      - ./ui/public:/usr/share/nginx/html:ro
+
   # Cleanup Worker
   cleanup-worker:
     build:

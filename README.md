@@ -4,6 +4,7 @@ A scalable blob storage gateway inspired by CloudKitchens' "Cloudless Blob" arch
 
 ## 🎯 Features
 
+- **Web Console**: Standalone UI at http://localhost:3000 for browsing buckets, uploading and downloading objects, and watching shard health — see [ui/README.md](ui/README.md)
 - **Logical Sharding**: Distribute blobs across multiple storage accounts to bypass individual account limits
 - **Circuit Breaker**: Automatic failure detection and recovery for degraded storage accounts
 - **Metadata Layer**: Fast HEAD and LIST operations without querying underlying storage
@@ -73,7 +74,7 @@ cp .env.example .env
 ### 2. Start Infrastructure
 
 ```bash
-# Start all services (Postgres, Redis, MinIO shards, Gateway, Cleanup worker)
+# Start all services (Postgres, Redis, MinIO shards, Gateway, Console, Cleanup worker)
 docker-compose up -d
 
 # Check service health
@@ -89,6 +90,18 @@ curl http://localhost:8000/health
 # Check storage account status
 curl http://localhost:8000/status
 ```
+
+### 4. Open the Console
+
+The quickest way to start using the platform is the web console:
+
+```
+http://localhost:3000
+```
+
+Type a bucket name, drop in some files, and watch the placement algorithm spread
+them across the shards. It is a separate app (see [ui/](ui/)) that speaks only to
+the gateway's public API — everything it does, you can also do with `curl` below.
 
 ## 📖 API Usage
 
@@ -157,6 +170,8 @@ Response:
       "key": "path/to/file.txt",
       "size": 1234,
       "etag": "5d41402abc4b2a76b9719d911017c592",
+      "shard": "shard-2",
+      "content_type": "text/plain",
       "last_modified": "2026-03-13T10:30:00"
     }
   ]
@@ -167,6 +182,34 @@ Response:
 
 ```bash
 curl -X DELETE http://localhost:8000/my-bucket/path/to/file.txt
+```
+
+### List Buckets
+
+```bash
+curl http://localhost:8000/api/buckets
+```
+
+```json
+{
+  "buckets": [
+    {
+      "name": "my-bucket",
+      "object_count": 42,
+      "total_bytes": 1048576,
+      "last_modified": "2026-03-13T10:30:00"
+    }
+  ]
+}
+```
+
+### Dashboard Overview
+
+One call with everything the console needs — totals, buckets, and per-shard usage
+merged with circuit-breaker state:
+
+```bash
+curl http://localhost:8000/api/overview | jq
 ```
 
 ### Conditional Upload (If-None-Match)
@@ -229,6 +272,10 @@ logical_sharding_layer/
 │   │   └── placement.py      # Shard selection algorithm
 │   ├── config.py             # Configuration management
 │   └── models.py             # Data models
+├── ui/                       # Standalone web console (nginx + static files)
+│   ├── public/               # index.html, styles.css, app.js
+│   ├── nginx.conf            # serves the app, proxies /gateway/ to the API
+│   └── Dockerfile
 ├── tests/
 │   ├── conftest.py           # Pytest fixtures
 │   └── test_integration.py   # Integration tests

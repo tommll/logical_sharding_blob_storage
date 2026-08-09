@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blob Console — Logical Sharding Layer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%A7%B1%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>Blob Console</h1>
+        <p>Logical Sharding Layer</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="endpoint-chip" class="chip" type="button" title="Change gateway endpoint">
+        <span class="chip-label">gateway</span>
+        <span id="endpoint-value">—</span>
+      </button>
+      <span id="health-pill" class="pill pill-unknown">
+        <span class="dot"></span><span id="health-text">checking…</span>
+      </span>
+      <button id="refresh-btn" class="btn btn-ghost" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="stats">
+        <div class="stat">
+          <span class="stat-value" id="stat-buckets">–</span>
+          <span class="stat-label">Buckets</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="stat-objects">–</span>
+          <span class="stat-label">Objects</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="stat-bytes">–</span>
+          <span class="stat-label">Stored</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Buckets</h2>
+        <form id="bucket-form" class="inline-form" autocomplete="off">
+          <input id="bucket-input" type="text" placeholder="open or create bucket…" spellcheck="false" />
+          <button class="btn btn-primary" type="submit">Open</button>
+        </form>
+        <ul id="bucket-list" class="bucket-list"></ul>
+        <p id="bucket-empty" class="muted small">No buckets yet — name one above and upload a file.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Shards</h2>
+        <ul id="shard-list" class="shard-list"></ul>
+      </section>
+    </aside>
+
+    <section id="workspace" class="workspace">
+      <div id="empty-state" class="empty-state">
+        <h2>Pick a bucket to get started</h2>
+        <p>Select a bucket on the left, or type a new name and upload your first object.
+           Objects are placed across storage shards automatically.</p>
+      </div>
+
+      <div id="browser" class="browser" hidden>
+        <div class="browser-head">
+          <div class="browser-title">
+            <h2 id="current-bucket"></h2>
+            <span id="bucket-summary" class="muted small"></span>
+          </div>
+          <div class="browser-tools">
+            <input id="prefix-input" type="search" placeholder="filter by prefix…" spellcheck="false" />
+            <button id="upload-btn" class="btn btn-primary" type="button">Upload</button>
+            <input id="file-input" type="file" multiple hidden />
+          </div>
+        </div>
+
+        <div class="upload-hint muted small">
+          Uploading to <code id="upload-target">/</code> — drop files anywhere in this panel.
+        </div>
+
+        <ul id="upload-list" class="upload-list"></ul>
+
+        <div class="table-wrap">
+          <table class="objects">
+            <thead>
+              <tr>
+                <th>Key</th>
+                <th class="num">Size</th>
+                <th>Shard</th>
+                <th>Last modified</th>
+                <th class="actions-col"></th>
+              </tr>
+            </thead>
+            <tbody id="object-rows"></tbody>
+          </table>
+          <p id="objects-empty" class="muted small pad" hidden>This bucket has no objects matching the filter.</p>
+        </div>
+
+        <div class="browser-foot">
+          <button id="load-more" class="btn btn-ghost" type="button" hidden>Load more</button>
+        </div>
+      </div>
+
+      <div id="drop-overlay" class="drop-overlay" hidden><span>Drop files to upload</span></div>
+    </section>
+  </main>
+
+  <dialog id="endpoint-dialog" class="dialog">
+    <form method="dialog">
+      <h2>Gateway endpoint</h2>
+      <p class="muted small">Base URL of the bucket gateway API. Leave as <code>/gateway</code> when this
+         console is served by its own container (requests are proxied for you).</p>
+      <input id="endpoint-input" type="text" spellcheck="false" />
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" value="cancel" type="submit">Cancel</button>
+        <button id="endpoint-save" class="btn btn-primary" value="save" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

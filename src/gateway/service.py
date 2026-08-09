@@ -315,6 +315,40 @@ class BucketGateway:
             next_continuation_token=next_token,
         )
 
+    async def list_buckets(self) -> list[dict]:
+        """List all buckets holding at least one blob, with usage totals.
+
+        Returns:
+            List of dicts with bucket_name, object_count, total_bytes, last_modified
+        """
+        buckets = await self.metadata.list_buckets()
+
+        logger.info("list_buckets_success", count=len(buckets), source="metadata_only")
+
+        return buckets
+
+    async def get_shard_distribution(self) -> Dict[str, dict]:
+        """Get how many blobs / bytes live on each storage account.
+
+        Returns:
+            Mapping of storage account id to {object_count, total_bytes}
+        """
+        rows = await self.metadata.get_shard_distribution()
+
+        # Include shards that are configured but hold nothing yet
+        distribution = {
+            account_id: {"object_count": 0, "total_bytes": 0}
+            for account_id in self.blob_clients
+        }
+
+        for row in rows:
+            distribution[row["storage_account_id"]] = {
+                "object_count": row["object_count"],
+                "total_bytes": row["total_bytes"],
+            }
+
+        return distribution
+
     async def delete_object(self, bucket_name: str, blob_key: str) -> bool:
         """Delete a blob object.
 

@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     gateway_port: int = Field(default=8000, alias="GATEWAY_PORT")
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
 
+    # Comma-separated list of origins allowed to call the gateway from a
+    # browser (the standalone UI app). "*" allows any origin.
+    cors_origins: str = Field(default="*", alias="CORS_ORIGINS")
+
     # PostgreSQL Configuration
     postgres_host: str = Field(default="localhost", alias="POSTGRES_HOST")
     postgres_port: int = Field(default=5432, alias="POSTGRES_PORT")
@@ -61,6 +65,10 @@ class Settings(BaseSettings):
     def redis_url(self) -> str:
         """Get Redis connection URL."""
         return f"redis://{self.redis_host}:{self.redis_port}/{self.redis_db}"
+
+    def parse_cors_origins(self) -> List[str]:
+        """Parse the allowed CORS origins into a list."""
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     def parse_storage_shards(self) -> List[Tuple[str, str, str, str, str]]:
         """Parse storage shards configuration.
