@@ -2,6 +2,9 @@
 
 A scalable blob storage gateway inspired by CloudKitchens' "Cloudless Blob" architecture. This system implements a logical sharding layer on top of object storage (MinIO/Azure Blob) to overcome cloud provider limits and improve performance.
 
+<img width="1712" height="1117" alt="image" src="https://github.com/user-attachments/assets/8c98de9f-017b-4b64-8363-39989313e7d9" />
+
+
 ## 🎯 Features
 
 - **Web Console**: Standalone UI at http://localhost:3000 for browsing buckets, uploading and downloading objects, and watching shard health — see [ui/README.md](ui/README.md)
