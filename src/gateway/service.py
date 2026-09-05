@@ -1,7 +1,8 @@
 """Core gateway service implementation."""
 import asyncio
-from typing import Dict, Optional
-from uuid import uuid4
+import random
+from typing import Dict, List, Optional
+from uuid import UUID, uuid4, uuid5, NAMESPACE_URL
 import structlog
 
 from src.models import (
@@ -16,7 +17,9 @@ from src.metadata.store import MetadataStore
 from src.storage.manager import StorageAccountManager
 from src.storage.placement import PlacementAlgorithm
 from src.clients.blob_client import BlobClient
+from src.clients.counting_client import CountingBlobClient
 from src.clients.minio_client import MinioClient
+from src.metrics.backend_ops import backend_ops, client_op
 
 logger = structlog.get_logger()
 
@@ -76,7 +79,10 @@ class BucketGateway:
             # Ensure bucket exists
             await client.ensure_bucket_exists()
 
-            self.blob_clients[account.account_id] = client
+            # Wrap so every request that reaches the shard is counted
+            self.blob_clients[account.account_id] = CountingBlobClient(
+                client, account.account_id
+            )
 
         logger.info("gateway_initialized", shard_count=len(self.blob_clients))
 
@@ -92,6 +98,8 @@ class BucketGateway:
         Raises:
             BlobNotFoundError: If blob doesn't exist
         """
+        backend_ops.record_client_request("GET")
+
         # 1. Lookup metadata
         metadata = await self.metadata.get(request.bucket_name, request.blob_key)
 
@@ -149,6 +157,8 @@ class BucketGateway:
         Raises:
             PreconditionFailedError: If precondition fails (e.g., If-None-Match)
         """
+        backend_ops.record_client_request("PUT")
+
         # 1. Validate preconditions
         if request.if_none_match:
             existing = await self.metadata.get(request.bucket_name, request.blob_key)
@@ -244,13 +254,15 @@ class BucketGateway:
         raise RuntimeError("Unreachable code")
 
     async def head_object(
-        self, bucket_name: str, blob_key: str
+        self, bucket_name: str, blob_key: str, direct: bool = False
     ) -> HeadObjectResponse:
         """Get object metadata without downloading content.
 
         Args:
             bucket_name: Bucket name
             blob_key: Blob key
+            direct: Bypass the metadata layer and stat the shards instead
+                (the "before" baseline used by the benchmark)
 
         Returns:
             Head object response
@@ -258,6 +270,12 @@ class BucketGateway:
         Raises:
             BlobNotFoundError: If blob doesn't exist
         """
+        backend_ops.record_client_request("HEAD")
+
+        if direct:
+            with client_op("HEAD"):
+                return await self._head_object_direct(bucket_name, blob_key)
+
         # Lookup in metadata store (no need to query Azure!)
         metadata = await self.metadata.get(bucket_name, blob_key)
 
@@ -280,17 +298,75 @@ class BucketGateway:
             last_modified=metadata.updated_at,
         )
 
+    async def _head_object_direct(
+        self, bucket_name: str, blob_key: str
+    ) -> HeadObjectResponse:
+        """Answer HEAD the way a client would without a metadata layer.
+
+        With no metadata store there is nothing that says which shard holds a
+        key, so the only option is to stat the shards until one answers. Every
+        stat is a real request against a storage account: a hit costs on
+        average half the shards, a miss costs all of them.
+        """
+        # The physical name is the one thing the pre-metadata design got for
+        # free (the object was stored under its logical key), so resolve it
+        # without counting it, then issue the stats that design would issue.
+        metadata = await self.metadata.get(bucket_name, blob_key)
+        physical_blob_name = (
+            metadata.physical_blob_name
+            if metadata
+            else f"blobs/{uuid5(NAMESPACE_URL, f'{bucket_name}/{blob_key}')}"
+        )
+
+        # Shard order is unknown to the client, so probe in random order.
+        shard_ids = list(self.blob_clients)
+        random.shuffle(shard_ids)
+
+        for shard_id in shard_ids:
+            info = await self.blob_clients[shard_id].get_blob_info(physical_blob_name)
+            if info is None:
+                continue
+
+            self.storage_manager.record_success(shard_id)
+
+            logger.info(
+                "head_object_success",
+                bucket=bucket_name,
+                key=blob_key,
+                shard=shard_id,
+                source="storage_direct",
+            )
+
+            return HeadObjectResponse(
+                content_length=info.size,
+                etag=info.etag,
+                version_id=UUID(info.name.rsplit("/", 1)[-1]),
+                content_type=info.content_type,
+                custom_metadata={},
+                last_modified=info.last_modified,
+            )
+
+        raise BlobNotFoundError(f"Blob not found: {bucket_name}/{blob_key}")
+
     async def list_objects(
-        self, request: ListObjectsRequest
+        self, request: ListObjectsRequest, direct: bool = False
     ) -> ListObjectsResponse:
         """List objects in a bucket.
 
         Args:
             request: List objects request
+            direct: Bypass the metadata layer and enumerate the shards instead
+                (the "before" baseline used by the benchmark)
 
         Returns:
             List objects response
         """
+        backend_ops.record_client_request("LIST")
+
+        if direct:
+            with client_op("LIST"):
+                return await self._list_objects_direct(request)
+
         # List from metadata store (no need to query Azure!)
         blobs, next_token = await self.metadata.list(
             bucket_name=request.bucket_name,
@@ -313,6 +389,52 @@ class BucketGateway:
             blobs=blobs,
             is_truncated=next_token is not None,
             next_continuation_token=next_token,
+        )
+
+    async def _list_objects_direct(
+        self, request: ListObjectsRequest
+    ) -> ListObjectsResponse:
+        """Answer LIST the way a client would without a metadata layer.
+
+        Objects for one logical bucket are spread over every shard, so the
+        listing has to enumerate all of them and merge the results. Storage
+        returns keys one page at a time, and each page is its own request.
+        """
+        # Physical names carry no logical key, so translate them back through
+        # the metadata rows. That lookup is the part a pre-sharding layout got
+        # for free from the object name itself; it costs no storage request.
+        owned, _ = await self.metadata.list(
+            bucket_name=request.bucket_name,
+            prefix=request.prefix,
+            max_keys=request.max_keys,
+        )
+        by_physical_name = {blob.physical_blob_name: blob for blob in owned}
+
+        blobs: List[BlobMetadata] = []
+        for client in self.blob_clients.values():
+            async for info in client.list_blobs(prefix="blobs/"):
+                blob = by_physical_name.get(info.name)
+                if blob is not None:
+                    blobs.append(blob)
+
+        blobs.sort(key=lambda blob: blob.blob_key)
+        blobs = blobs[: request.max_keys]
+
+        logger.info(
+            "list_objects_success",
+            bucket=request.bucket_name,
+            prefix=request.prefix,
+            count=len(blobs),
+            shards_scanned=len(self.blob_clients),
+            source="storage_direct",
+        )
+
+        return ListObjectsResponse(
+            bucket_name=request.bucket_name,
+            prefix=request.prefix,
+            blobs=blobs,
+            is_truncated=False,
+            next_continuation_token=None,
         )
 
     async def list_buckets(self) -> list[dict]:
@@ -359,6 +481,8 @@ class BucketGateway:
         Returns:
             True if deleted, False if not found
         """
+        backend_ops.record_client_request("DELETE")
+
         # Get metadata first
         metadata = await self.metadata.get(bucket_name, blob_key)
 

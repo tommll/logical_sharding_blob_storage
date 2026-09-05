@@ -1,0 +1,840 @@
+{
+  "quick": {
+    "scenario": {
+      "key": "quick",
+      "name": "Quick Check",
+      "description": "Small run to validate the harness end to end",
+      "total_requests": 200,
+      "mix": {
+        "GET": 30,
+        "PUT": 20,
+        "LIST": 30,
+        "HEAD": 20
+      },
+      "seed_objects": 100,
+      "num_buckets": 3,
+      "concurrent_workers": 5
+    },
+    "client_requests": 200,
+    "objects_in_system": {
+      "after_before_phase": 607,
+      "after_after_phase": 607
+    },
+    "per_operation": {
+      "PUT": {
+        "client_requests": 41,
+        "before_storage_ops": 41,
+        "after_storage_ops": 41,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 1.0,
+        "after_amplification": 1.0
+      },
+      "GET": {
+        "client_requests": 64,
+        "before_storage_ops": 64,
+        "after_storage_ops": 64,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 1.0,
+        "after_amplification": 1.0
+      },
+      "HEAD": {
+        "client_requests": 32,
+        "before_storage_ops": 64,
+        "after_storage_ops": 0,
+        "delta": -64,
+        "pct_change": -100.0,
+        "before_amplification": 2.0,
+        "after_amplification": 0.0
+      },
+      "LIST": {
+        "client_requests": 63,
+        "before_storage_ops": 378,
+        "after_storage_ops": 0,
+        "delta": -378,
+        "pct_change": -100.0,
+        "before_amplification": 6.0,
+        "after_amplification": 0.0
+      },
+      "DELETE": {
+        "client_requests": 0,
+        "before_storage_ops": 0,
+        "after_storage_ops": 0,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 0,
+        "after_amplification": 0
+      }
+    },
+    "totals": {
+      "before_storage_ops": 547,
+      "after_storage_ops": 105,
+      "delta": -442,
+      "pct_change": -80.80438756855575,
+      "before_ops_per_client_request": 2.735,
+      "after_ops_per_client_request": 0.525
+    },
+    "by_shard": {
+      "before": {
+        "shard-2": {
+          "GET": 18,
+          "PUT": 16,
+          "LIST": 126,
+          "HEAD": 19
+        },
+        "shard-1": {
+          "GET": 29,
+          "LIST": 126,
+          "HEAD": 24,
+          "PUT": 18
+        },
+        "shard-3": {
+          "LIST": 126,
+          "HEAD": 21,
+          "PUT": 7,
+          "GET": 17
+        }
+      },
+      "after": {
+        "shard-2": {
+          "GET": 20,
+          "PUT": 18
+        },
+        "shard-1": {
+          "GET": 27,
+          "PUT": 11
+        },
+        "shard-3": {
+          "PUT": 12,
+          "GET": 17
+        }
+      }
+    },
+    "latency_ms": {
+      "PUT": {
+        "before_p50": 568.2284832000732,
+        "before_p95": 1840.3968811035156,
+        "after_p50": 72.31354713439941,
+        "after_p95": 89.3259048461914
+      },
+      "GET": {
+        "before_p50": 307.0695400238037,
+        "before_p95": 1442.0218467712402,
+        "after_p50": 30.366897583007812,
+        "after_p95": 54.34298515319824
+      },
+      "HEAD": {
+        "before_p50": 13.673067092895508,
+        "before_p95": 529.2036533355713,
+        "after_p50": 8.327245712280273,
+        "after_p95": 25.160551071166992
+      },
+      "LIST": {
+        "before_p50": 536.4639759063721,
+        "before_p95": 1009.9315643310547,
+        "after_p50": 16.42012596130371,
+        "after_p95": 34.83462333679199
+      }
+    },
+    "duration_seconds": {
+      "before": 19.18729329109192,
+      "after": 1.3070154190063477
+    },
+    "errors": {
+      "before": 0,
+      "after": 0
+    },
+    "projected_monthly_cost_usd": {
+      "assumed_client_rps": 1000,
+      "before": 32546.5776,
+      "after": 3498.2928000000006,
+      "saved": 29048.2848,
+      "pct_saved": -89.25142654630453
+    }
+  },
+  "realistic-mix": {
+    "scenario": {
+      "key": "realistic-mix",
+      "name": "Realistic Mixed Workload",
+      "description": "Production-like mix: 40% of traffic is HEAD or LIST",
+      "total_requests": 2000,
+      "mix": {
+        "GET": 40,
+        "PUT": 20,
+        "LIST": 25,
+        "HEAD": 15
+      },
+      "seed_objects": 1000,
+      "num_buckets": 5,
+      "concurrent_workers": 10
+    },
+    "client_requests": 2000,
+    "objects_in_system": {
+      "after_before_phase": 1013,
+      "after_after_phase": 1013
+    },
+    "per_operation": {
+      "PUT": {
+        "client_requests": 402,
+        "before_storage_ops": 402,
+        "after_storage_ops": 402,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 1.0,
+        "after_amplification": 1.0
+      },
+      "GET": {
+        "client_requests": 832,
+        "before_storage_ops": 812,
+        "after_storage_ops": 813,
+        "delta": 1,
+        "pct_change": 0.12315270935960591,
+        "before_amplification": 0.9759615384615384,
+        "after_amplification": 0.9771634615384616
+      },
+      "HEAD": {
+        "client_requests": 270,
+        "before_storage_ops": 538,
+        "after_storage_ops": 0,
+        "delta": -538,
+        "pct_change": -100.0,
+        "before_amplification": 1.9925925925925927,
+        "after_amplification": 0.0
+      },
+      "LIST": {
+        "client_requests": 496,
+        "before_storage_ops": 2976,
+        "after_storage_ops": 0,
+        "delta": -2976,
+        "pct_change": -100.0,
+        "before_amplification": 6.0,
+        "after_amplification": 0.0
+      },
+      "DELETE": {
+        "client_requests": 0,
+        "before_storage_ops": 0,
+        "after_storage_ops": 0,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 0,
+        "after_amplification": 0
+      }
+    },
+    "totals": {
+      "before_storage_ops": 4728,
+      "after_storage_ops": 1215,
+      "delta": -3513,
+      "pct_change": -74.30203045685279,
+      "before_ops_per_client_request": 2.364,
+      "after_ops_per_client_request": 0.6075
+    },
+    "by_shard": {
+      "before": {
+        "shard-2": {
+          "GET": 263,
+          "LIST": 992,
+          "HEAD": 182,
+          "PUT": 127
+        },
+        "shard-1": {
+          "GET": 273,
+          "HEAD": 178,
+          "PUT": 131,
+          "LIST": 992
+        },
+        "shard-3": {
+          "PUT": 144,
+          "LIST": 992,
+          "GET": 276,
+          "HEAD": 178
+        }
+      },
+      "after": {
+        "shard-3": {
+          "GET": 298,
+          "PUT": 119
+        },
+        "shard-1": {
+          "GET": 248,
+          "PUT": 150
+        },
+        "shard-2": {
+          "GET": 267,
+          "PUT": 133
+        }
+      }
+    },
+    "latency_ms": {
+      "PUT": {
+        "before_p50": 1893.4931755065918,
+        "before_p95": 4202.4266719818115,
+        "after_p50": 190.75393676757812,
+        "after_p95": 284.7468852996826
+      },
+      "GET": {
+        "before_p50": 623.328685760498,
+        "before_p95": 2005.8071613311768,
+        "after_p50": 67.29650497436523,
+        "after_p95": 139.30702209472656
+      },
+      "HEAD": {
+        "before_p50": 38.332223892211914,
+        "before_p95": 733.5491180419922,
+        "after_p50": 19.320011138916016,
+        "after_p95": 48.86150360107422
+      },
+      "LIST": {
+        "before_p50": 689.6026134490967,
+        "before_p95": 1556.006908416748,
+        "after_p50": 44.18063163757324,
+        "after_p95": 88.80877494812012
+      }
+    },
+    "duration_seconds": {
+      "before": 190.69859743118286,
+      "after": 16.82267475128174
+    },
+    "errors": {
+      "before": 0,
+      "after": 0
+    },
+    "projected_monthly_cost_usd": {
+      "assumed_client_rps": 1000,
+      "before": 26432.956800000004,
+      "after": 3543.01776,
+      "saved": 22889.939040000005,
+      "pct_saved": -86.59621098461449
+    }
+  },
+  "metadata-heavy": {
+    "scenario": {
+      "key": "metadata-heavy",
+      "name": "Metadata-Intensive",
+      "description": "HEAD/LIST dominated workload \u2014 the best case for the layer",
+      "total_requests": 2000,
+      "mix": {
+        "GET": 20,
+        "PUT": 10,
+        "LIST": 40,
+        "HEAD": 30
+      },
+      "seed_objects": 1000,
+      "num_buckets": 5,
+      "concurrent_workers": 10
+    },
+    "client_requests": 2000,
+    "objects_in_system": {
+      "after_before_phase": 1030,
+      "after_after_phase": 1030
+    },
+    "per_operation": {
+      "PUT": {
+        "client_requests": 205,
+        "before_storage_ops": 205,
+        "after_storage_ops": 205,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 1.0,
+        "after_amplification": 1.0
+      },
+      "GET": {
+        "client_requests": 411,
+        "before_storage_ops": 352,
+        "after_storage_ops": 358,
+        "delta": 6,
+        "pct_change": 1.7045454545454544,
+        "before_amplification": 0.8564476885644768,
+        "after_amplification": 0.8710462287104623
+      },
+      "HEAD": {
+        "client_requests": 572,
+        "before_storage_ops": 1236,
+        "after_storage_ops": 0,
+        "delta": -1236,
+        "pct_change": -100.0,
+        "before_amplification": 2.160839160839161,
+        "after_amplification": 0.0
+      },
+      "LIST": {
+        "client_requests": 812,
+        "before_storage_ops": 4872,
+        "after_storage_ops": 0,
+        "delta": -4872,
+        "pct_change": -100.0,
+        "before_amplification": 6.0,
+        "after_amplification": 0.0
+      },
+      "DELETE": {
+        "client_requests": 0,
+        "before_storage_ops": 0,
+        "after_storage_ops": 0,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 0,
+        "after_amplification": 0
+      }
+    },
+    "totals": {
+      "before_storage_ops": 6665,
+      "after_storage_ops": 563,
+      "delta": -6102,
+      "pct_change": -91.55288822205551,
+      "before_ops_per_client_request": 3.3325,
+      "after_ops_per_client_request": 0.2815
+    },
+    "by_shard": {
+      "before": {
+        "shard-2": {
+          "GET": 105,
+          "LIST": 1624,
+          "HEAD": 403,
+          "PUT": 69
+        },
+        "shard-1": {
+          "GET": 119,
+          "HEAD": 409,
+          "LIST": 1624,
+          "PUT": 67
+        },
+        "shard-3": {
+          "GET": 128,
+          "HEAD": 424,
+          "LIST": 1624,
+          "PUT": 69
+        }
+      },
+      "after": {
+        "shard-2": {
+          "GET": 109,
+          "PUT": 71
+        },
+        "shard-3": {
+          "GET": 138,
+          "PUT": 67
+        },
+        "shard-1": {
+          "GET": 111,
+          "PUT": 67
+        }
+      }
+    },
+    "latency_ms": {
+      "PUT": {
+        "before_p50": 5707.65495300293,
+        "before_p95": 8824.39661026001,
+        "after_p50": 317.97003746032715,
+        "after_p95": 524.4553089141846
+      },
+      "GET": {
+        "before_p50": 1724.5731353759766,
+        "before_p95": 3867.112874984741,
+        "after_p50": 103.16276550292969,
+        "after_p95": 206.1760425567627
+      },
+      "HEAD": {
+        "before_p50": 482.93399810791016,
+        "before_p95": 1703.3472061157227,
+        "after_p50": 31.192302703857422,
+        "after_p95": 92.47398376464844
+      },
+      "LIST": {
+        "before_p50": 1338.54079246521,
+        "before_p95": 2520.5869674682617,
+        "after_p50": 64.40234184265137,
+        "after_p95": 119.20785903930664
+      }
+    },
+    "duration_seconds": {
+      "before": 347.7434196472168,
+      "after": 19.2299964427948
+    },
+    "errors": {
+      "before": 10,
+      "after": 0
+    },
+    "projected_monthly_cost_usd": {
+      "assumed_client_rps": 1000,
+      "before": 39459.065760000005,
+      "after": 1772.29296,
+      "saved": 37686.772800000006,
+      "pct_saved": -95.5085278227834
+    }
+  },
+  "read-heavy": {
+    "scenario": {
+      "key": "read-heavy",
+      "name": "Read-Heavy Workload",
+      "description": "Mostly object reads, which both designs must send to storage",
+      "total_requests": 2000,
+      "mix": {
+        "GET": 70,
+        "PUT": 10,
+        "LIST": 10,
+        "HEAD": 10
+      },
+      "seed_objects": 1000,
+      "num_buckets": 5,
+      "concurrent_workers": 10
+    },
+    "client_requests": 2000,
+    "objects_in_system": {
+      "after_before_phase": 1007,
+      "after_after_phase": 1007
+    },
+    "per_operation": {
+      "PUT": {
+        "client_requests": 194,
+        "before_storage_ops": 194,
+        "after_storage_ops": 194,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 1.0,
+        "after_amplification": 1.0
+      },
+      "GET": {
+        "client_requests": 1428,
+        "before_storage_ops": 1428,
+        "after_storage_ops": 1428,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 1.0,
+        "after_amplification": 1.0
+      },
+      "HEAD": {
+        "client_requests": 188,
+        "before_storage_ops": 370,
+        "after_storage_ops": 0,
+        "delta": -370,
+        "pct_change": -100.0,
+        "before_amplification": 1.9680851063829787,
+        "after_amplification": 0.0
+      },
+      "LIST": {
+        "client_requests": 190,
+        "before_storage_ops": 1140,
+        "after_storage_ops": 0,
+        "delta": -1140,
+        "pct_change": -100.0,
+        "before_amplification": 6.0,
+        "after_amplification": 0.0
+      },
+      "DELETE": {
+        "client_requests": 0,
+        "before_storage_ops": 0,
+        "after_storage_ops": 0,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 0,
+        "after_amplification": 0
+      }
+    },
+    "totals": {
+      "before_storage_ops": 3132,
+      "after_storage_ops": 1622,
+      "delta": -1510,
+      "pct_change": -48.21200510855683,
+      "before_ops_per_client_request": 1.566,
+      "after_ops_per_client_request": 0.811
+    },
+    "by_shard": {
+      "before": {
+        "shard-1": {
+          "GET": 490,
+          "LIST": 380,
+          "HEAD": 122,
+          "PUT": 68
+        },
+        "shard-3": {
+          "GET": 563,
+          "LIST": 380,
+          "PUT": 71,
+          "HEAD": 132
+        },
+        "shard-2": {
+          "GET": 375,
+          "LIST": 380,
+          "PUT": 55,
+          "HEAD": 116
+        }
+      },
+      "after": {
+        "shard-1": {
+          "GET": 486,
+          "PUT": 60
+        },
+        "shard-3": {
+          "GET": 511,
+          "PUT": 76
+        },
+        "shard-2": {
+          "GET": 431,
+          "PUT": 58
+        }
+      }
+    },
+    "latency_ms": {
+      "PUT": {
+        "before_p50": 1224.4439125061035,
+        "before_p95": 4794.053554534912,
+        "after_p50": 370.6064224243164,
+        "after_p95": 708.6360454559326
+      },
+      "GET": {
+        "before_p50": 492.21014976501465,
+        "before_p95": 2304.9817085266113,
+        "after_p50": 157.83166885375977,
+        "after_p95": 423.7682819366455
+      },
+      "HEAD": {
+        "before_p50": 29.3424129486084,
+        "before_p95": 881.8833827972412,
+        "after_p50": 65.34123420715332,
+        "after_p95": 168.56741905212402
+      },
+      "LIST": {
+        "before_p50": 897.3383903503418,
+        "before_p95": 2908.5471630096436,
+        "after_p50": 140.04778861999512,
+        "after_p95": 365.6485080718994
+      }
+    },
+    "duration_seconds": {
+      "before": 155.2359163761139,
+      "after": 39.30491590499878
+    },
+    "errors": {
+      "before": 4,
+      "after": 1
+    },
+    "projected_monthly_cost_usd": {
+      "assumed_client_rps": 1000,
+      "before": 11209.05216,
+      "after": 2340.65376,
+      "saved": 8868.398399999998,
+      "pct_saved": -79.11818299541216
+    }
+  },
+  "head-only": {
+    "scenario": {
+      "key": "head-only",
+      "name": "HEAD Only",
+      "description": "Isolates the per-HEAD shard fan-out cost",
+      "total_requests": 1000,
+      "mix": {
+        "HEAD": 100
+      },
+      "seed_objects": 500,
+      "num_buckets": 3,
+      "concurrent_workers": 10
+    },
+    "client_requests": 1000,
+    "objects_in_system": {
+      "after_before_phase": 507,
+      "after_after_phase": 507
+    },
+    "per_operation": {
+      "PUT": {
+        "client_requests": 0,
+        "before_storage_ops": 0,
+        "after_storage_ops": 0,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 0,
+        "after_amplification": 0
+      },
+      "GET": {
+        "client_requests": 0,
+        "before_storage_ops": 0,
+        "after_storage_ops": 0,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 0,
+        "after_amplification": 0
+      },
+      "HEAD": {
+        "client_requests": 1000,
+        "before_storage_ops": 2182,
+        "after_storage_ops": 0,
+        "delta": -2182,
+        "pct_change": -100.0,
+        "before_amplification": 2.182,
+        "after_amplification": 0.0
+      },
+      "LIST": {
+        "client_requests": 0,
+        "before_storage_ops": 0,
+        "after_storage_ops": 0,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 0,
+        "after_amplification": 0
+      },
+      "DELETE": {
+        "client_requests": 0,
+        "before_storage_ops": 0,
+        "after_storage_ops": 0,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 0,
+        "after_amplification": 0
+      }
+    },
+    "totals": {
+      "before_storage_ops": 2182,
+      "after_storage_ops": 0,
+      "delta": -2182,
+      "pct_change": -100.0,
+      "before_ops_per_client_request": 2.182,
+      "after_ops_per_client_request": 0.0
+    },
+    "by_shard": {
+      "before": {
+        "shard-2": {
+          "HEAD": 741
+        },
+        "shard-3": {
+          "HEAD": 739
+        },
+        "shard-1": {
+          "HEAD": 702
+        }
+      },
+      "after": {}
+    },
+    "latency_ms": {
+      "HEAD": {
+        "before_p50": 48.853397369384766,
+        "before_p95": 111.14907264709473,
+        "after_p50": 13.856887817382812,
+        "after_p95": 64.8949146270752
+      }
+    },
+    "duration_seconds": {
+      "before": 5.59153151512146,
+      "after": 2.24047589302063
+    },
+    "errors": {
+      "before": 0,
+      "after": 0
+    },
+    "projected_monthly_cost_usd": {
+      "assumed_client_rps": 1000,
+      "before": 2658.19968,
+      "after": 0.0,
+      "saved": 2658.19968,
+      "pct_saved": -100.0
+    }
+  },
+  "list-only": {
+    "scenario": {
+      "key": "list-only",
+      "name": "LIST Only",
+      "description": "Isolates the per-LIST cost, with enough objects to paginate",
+      "total_requests": 150,
+      "mix": {
+        "LIST": 100
+      },
+      "seed_objects": 3500,
+      "num_buckets": 3,
+      "concurrent_workers": 10
+    },
+    "client_requests": 150,
+    "objects_in_system": {
+      "after_before_phase": 3507,
+      "after_after_phase": 3507
+    },
+    "per_operation": {
+      "PUT": {
+        "client_requests": 0,
+        "before_storage_ops": 0,
+        "after_storage_ops": 0,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 0,
+        "after_amplification": 0
+      },
+      "GET": {
+        "client_requests": 0,
+        "before_storage_ops": 0,
+        "after_storage_ops": 0,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 0,
+        "after_amplification": 0
+      },
+      "HEAD": {
+        "client_requests": 0,
+        "before_storage_ops": 0,
+        "after_storage_ops": 0,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 0,
+        "after_amplification": 0
+      },
+      "LIST": {
+        "client_requests": 150,
+        "before_storage_ops": 1350,
+        "after_storage_ops": 0,
+        "delta": -1350,
+        "pct_change": -100.0,
+        "before_amplification": 9.0,
+        "after_amplification": 0.0
+      },
+      "DELETE": {
+        "client_requests": 0,
+        "before_storage_ops": 0,
+        "after_storage_ops": 0,
+        "delta": 0,
+        "pct_change": 0.0,
+        "before_amplification": 0,
+        "after_amplification": 0
+      }
+    },
+    "totals": {
+      "before_storage_ops": 1350,
+      "after_storage_ops": 0,
+      "delta": -1350,
+      "pct_change": -100.0,
+      "before_ops_per_client_request": 9.0,
+      "after_ops_per_client_request": 0.0
+    },
+    "by_shard": {
+      "before": {
+        "shard-1": {
+          "LIST": 450
+        },
+        "shard-2": {
+          "LIST": 450
+        },
+        "shard-3": {
+          "LIST": 450
+        }
+      },
+      "after": {}
+    },
+    "latency_ms": {
+      "LIST": {
+        "before_p50": 10953.338623046875,
+        "before_p95": 18597.388744354248,
+        "after_p50": 488.81077766418457,
+        "after_p95": 704.2891979217529
+      }
+    },
+    "duration_seconds": {
+      "before": 175.0547640323639,
+      "after": 7.54800820350647
+    },
+    "errors": {
+      "before": 0,
+      "after": 0
+    },
+    "projected_monthly_cost_usd": {
+      "assumed_client_rps": 1000,
+      "before": 136468.80000000002,
+      "after": 0.0,
+      "saved": 136468.80000000002,
+      "pct_saved": -100.0
+    }
+  }
+}

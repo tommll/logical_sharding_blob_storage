@@ -1,7 +1,8 @@
 """FastAPI server for the bucket gateway."""
 import structlog
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, UploadFile, File, Response, Query
+from typing import Optional
+from fastapi import FastAPI, Header, HTTPException, UploadFile, File, Response, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from io import BytesIO
@@ -13,6 +14,7 @@ from src.models import (
     ListObjectsRequest,
     HealthCheckResponse,
 )
+from src.metrics.backend_ops import backend_ops
 from src.metadata.postgres import PostgresMetadataStore
 from src.metadata.redis_cache import RedisCache, CachedMetadataStore
 from src.storage.manager import StorageAccountManager
@@ -207,6 +209,29 @@ async def api_overview():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+def _is_direct_mode(bench_mode: Optional[str]) -> bool:
+    """Whether this request should bypass the metadata layer.
+
+    Benchmarks send `X-Bench-Mode: direct` to measure the "before" design,
+    where HEAD and LIST were answered by the storage account itself. Anything
+    else (including no header at all) uses the metadata layer.
+    """
+    return (bench_mode or "").strip().lower() == "direct"
+
+
+@app.get("/api/backend-ops")
+async def api_backend_ops():
+    """Requests this gateway has pushed down to the storage accounts."""
+    return backend_ops.snapshot()
+
+
+@app.post("/api/backend-ops/reset")
+async def api_backend_ops_reset():
+    """Zero the storage request counters (used between benchmark phases)."""
+    backend_ops.reset()
+    return {"status": "reset"}
+
+
 # NOTE: this route must stay ahead of GET /{bucket_name}/{blob_key:path},
 # otherwise "/{bucket}/" is matched as an object fetch with an empty key.
 @app.get("/{bucket_name}/")
@@ -215,6 +240,7 @@ async def list_objects(
     prefix: str = Query("", description="Prefix filter"),
     max_keys: int = Query(1000, le=10000, description="Maximum keys to return"),
     continuation_token: str = Query(None, alias="continuation-token"),
+    bench_mode: str = Header(None, alias="X-Bench-Mode"),
 ):
     """List objects in a bucket."""
     try:
@@ -225,7 +251,9 @@ async def list_objects(
             continuation_token=continuation_token,
         )
 
-        response = await gateway.list_objects(request)
+        response = await gateway.list_objects(
+            request, direct=_is_direct_mode(bench_mode)
+        )
 
         return {
             "bucket": response.bucket_name,
@@ -321,10 +349,16 @@ async def get_object(bucket_name: str, blob_key: str):
 
 
 @app.head("/{bucket_name}/{blob_key:path}")
-async def head_object(bucket_name: str, blob_key: str):
+async def head_object(
+    bucket_name: str,
+    blob_key: str,
+    bench_mode: str = Header(None, alias="X-Bench-Mode"),
+):
     """Get blob metadata without downloading content."""
     try:
-        response = await gateway.head_object(bucket_name, blob_key)
+        response = await gateway.head_object(
+            bucket_name, blob_key, direct=_is_direct_mode(bench_mode)
+        )
 
         return Response(
             status_code=200,

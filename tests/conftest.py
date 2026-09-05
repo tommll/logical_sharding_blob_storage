@@ -1,9 +1,10 @@
 """Pytest configuration and fixtures."""
 import asyncio
 import pytest
+import pytest_asyncio
 from httpx import AsyncClient
 
-from src.gateway.server import app
+from src.gateway.server import app, lifespan
 
 
 @pytest.fixture(scope="session")
@@ -14,8 +15,13 @@ def event_loop():
     loop.close()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def client():
-    """Create async HTTP client for testing."""
-    async with AsyncClient(app=app, base_url="http://test") as ac:
-        yield ac
+    """Create async HTTP client for testing.
+
+    The lifespan is entered explicitly: calling the app in-process skips
+    startup, and without it the gateway singleton is never built.
+    """
+    async with lifespan(app):
+        async with AsyncClient(app=app, base_url="http://test") as ac:
+            yield ac

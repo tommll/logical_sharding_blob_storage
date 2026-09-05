@@ -1,4 +1,4 @@
-.PHONY: help build up down logs test clean loadtest
+.PHONY: help build up down logs test clean loadtest benchmark
 
 help:
 	@echo "Logical Sharding Layer - Makefile Commands"
@@ -15,6 +15,10 @@ help:
 	@echo "  make loadtest    - Run quick load test"
 	@echo "  make stress-test - Run stress test (5 min)"
 	@echo "  make loadtest-all - Run all load test scenarios"
+	@echo ""
+	@echo "Benchmarks:"
+	@echo "  make benchmark     - Storage ops before/after the metadata layer"
+	@echo "  make benchmark-all - Run every benchmark scenario, write reports"
 	@echo ""
 	@echo "Utilities:"
 	@echo "  make shell       - Open shell in gateway container"
@@ -94,6 +98,21 @@ loadtest-realistic:
 loadtest-all:
 	@echo "Running all load test scenarios..."
 	./run-loadtest.sh all
+
+# Before/after benchmark: how many operations reach the storage accounts
+benchmark:
+	@echo "Benchmarking storage operations (realistic mix)..."
+	python -m simulations.benchmark --scenario realistic-mix --purge
+
+benchmark-all:
+	@echo "Benchmarking storage operations (all scenarios)..."
+	python -m simulations.benchmark --all --purge \
+		--output benchmark-results.json \
+		--markdown BENCHMARK_RESULTS.md
+
+benchmark-list:
+	@echo "Available benchmark scenarios:"
+	@python -m simulations.benchmark --list-scenarios
 
 loadtest-list:
 	@echo "Available load test scenarios:"

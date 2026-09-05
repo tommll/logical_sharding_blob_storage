@@ -162,3 +162,81 @@ async def test_status_endpoint(client):
     assert response.status_code == 200
     data = response.json()
     assert "storage_accounts" in data
+
+
+@pytest.mark.asyncio
+async def test_backend_ops_counter_tracks_uploads(client):
+    """Test that uploads are counted as requests reaching storage."""
+    bucket = "test-counters"
+    key = "counted.txt"
+
+    await client.post("/api/backend-ops/reset")
+
+    files = {"file": (key, BytesIO(b"counted"), "text/plain")}
+    await client.put(f"/{bucket}/{key}", files=files)
+
+    counters = (await client.get("/api/backend-ops")).json()
+    assert counters["storage_ops_by_type"].get("PUT") == 1
+    assert counters["client_requests"].get("PUT") == 1
+
+
+@pytest.mark.asyncio
+async def test_head_and_list_do_not_reach_storage(client):
+    """Test that HEAD and LIST are served without touching the shards."""
+    bucket = "test-counters"
+    key = "metadata-only.txt"
+
+    files = {"file": (key, BytesIO(b"metadata only"), "text/plain")}
+    await client.put(f"/{bucket}/{key}", files=files)
+
+    await client.post("/api/backend-ops/reset")
+
+    await client.head(f"/{bucket}/{key}")
+    await client.get(f"/{bucket}/")
+
+    counters = (await client.get("/api/backend-ops")).json()
+    assert counters["total_storage_ops"] == 0
+    assert counters["client_requests"] == {"HEAD": 1, "LIST": 1}
+
+
+@pytest.mark.asyncio
+async def test_direct_mode_head_reaches_storage(client):
+    """Test that the "before" baseline probes the shards on HEAD."""
+    bucket = "test-counters"
+    key = "direct-head.txt"
+
+    files = {"file": (key, BytesIO(b"direct head"), "text/plain")}
+    await client.put(f"/{bucket}/{key}", files=files)
+
+    await client.post("/api/backend-ops/reset")
+
+    response = await client.head(
+        f"/{bucket}/{key}", headers={"X-Bench-Mode": "direct"}
+    )
+    assert response.status_code == 200
+
+    counters = (await client.get("/api/backend-ops")).json()
+    # At least one stat, and never more than one per shard.
+    shard_count = len((await client.get("/health")).json()["storage_shards"])
+    assert 1 <= counters["storage_ops_by_type"]["HEAD"] <= shard_count
+
+
+@pytest.mark.asyncio
+async def test_direct_mode_list_reaches_storage(client):
+    """Test that the "before" baseline enumerates every shard on LIST."""
+    bucket = "test-counters"
+    key = "direct-list.txt"
+
+    files = {"file": (key, BytesIO(b"direct list"), "text/plain")}
+    await client.put(f"/{bucket}/{key}", files=files)
+
+    await client.post("/api/backend-ops/reset")
+
+    response = await client.get(f"/{bucket}/", headers={"X-Bench-Mode": "direct"})
+    assert response.status_code == 200
+    assert any(blob["key"] == key for blob in response.json()["blobs"])
+
+    counters = (await client.get("/api/backend-ops")).json()
+    shard_count = len((await client.get("/health")).json()["storage_shards"])
+    # One request per shard, plus one more for every extra page of results.
+    assert counters["storage_ops_by_type"]["LIST"] >= shard_count

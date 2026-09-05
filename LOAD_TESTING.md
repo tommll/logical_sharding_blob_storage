@@ -2,6 +2,9 @@
 
 Comprehensive guide for load testing the Logical Sharding Layer using the built-in traffic simulation tools.
 
+> Looking for the before/after comparison of how many operations reach the
+> storage accounts? That is a separate tool — see [BENCHMARK.md](BENCHMARK.md).
+
 ## 📦 Installation
 
 The simulation tools are included in the project. Just install dependencies:

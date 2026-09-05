@@ -256,12 +256,15 @@ logical_sharding_layer/
 ├── src/
 │   ├── clients/              # Blob storage client adapters
 │   │   ├── blob_client.py    # Abstract interface
+│   │   ├── counting_client.py # Counts requests that reach storage
 │   │   └── minio_client.py   # MinIO implementation
 │   ├── cleanup/              # Background cleanup worker
 │   │   └── worker.py
 │   ├── gateway/              # HTTP gateway service
 │   │   ├── server.py         # FastAPI server
 │   │   └── service.py        # Core business logic
+│   ├── metrics/              # Storage operation counters
+│   │   └── backend_ops.py
 │   ├── metadata/             # Metadata storage layer
 │   │   ├── store.py          # Abstract interface
 │   │   ├── postgres.py       # PostgreSQL implementation
@@ -322,6 +325,31 @@ python -m simulations.cli --requests 5000 --rps 100 --workers 20
 - **realistic-mix**: Production-like mixed workload
 
 See [LOAD_TESTING.md](LOAD_TESTING.md) for detailed documentation.
+
+## 📉 Storage Operation Benchmark
+
+Measures the point of the metadata layer: how many operations still have to go
+through the storage accounts when HEAD and LIST are served by the gateway
+instead of going straight to storage.
+
+```bash
+make benchmark          # production-like mix
+make benchmark-all      # every scenario, writes JSON + Markdown reports
+make benchmark-list     # show the available scenarios
+```
+
+The same workload runs twice against the same dataset — once with HEAD/LIST
+answered by storage (`X-Bench-Mode: direct`), once with them answered from
+PostgreSQL/Redis — and the gateway counts every request that reached a shard:
+
+```bash
+curl localhost:8000/api/backend-ops     # totals by operation, shard and caller
+```
+
+On a production-like mix (40% GET, 20% PUT, 25% LIST, 15% HEAD) the storage
+accounts see about **60% fewer requests**, and a HEAD/LIST-dominated workload
+sees close to **90% fewer**. See [BENCHMARK.md](BENCHMARK.md) for how the
+"before" baseline is built and what the numbers do and do not include.
 
 ## 🔧 Configuration
 
